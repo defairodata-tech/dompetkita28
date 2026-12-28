@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DompetKita - Keuangan Keluarga</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      --bg-page: #131218;
+      --bg-card: #1C1B24;
+      --bg-input: #131218;
+      --bg-pill: #26252F;
+      --border: #2E2D38;
+      --text-main: #F4F4F6;
+      --text-muted: #94939E;
+      --accent: #B5F22B;
+      --accent-text: #131218;
+      --secondary: #7CE8EA;
+      --highlight: #6638D9;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-surface {
+      background-color: var(--bg-card);
+      border-color: var(--border);
+    }
+
+    .app-input {
+      background-color: var(--bg-input);
+      border-color: var(--border);
+      color: var(--text-main);
+    }
+
+    .app-pill {
+      background-color: var(--bg-pill);
+      color: var(--text-muted);
+    }
+
+    .app-accent-bg {
+      background-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #rekening-koran-print-area {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // ========================================================================
+    // TEMA & PALET WARNA
+    // ========================================================================
+    const THEME_PALETTES = {
+      lime: {
+        name: 'Lime Obsidian',
+        dark: {
+          '--bg-page': '#131218', '--bg-card': '#1C1B24', '--bg-input': '#131218',
+          '--bg-pill': '#26252F', '--border': '#2E2D38', '--text-main': '#F4F4F6',
+          '--text-muted': '#94939E', '--accent': '#B5F22B', '--accent-text': '#131218',
+          '--secondary': '#7CE8EA', '--highlight': '#6638D9'
+        },
+        light: {
+          '--bg-page': '#F4F6F0', '--bg-card': '#FFFFFF', '--bg-input': '#F4F6F0',
+          '--bg-pill': '#E8ECE2', '--border': '#D8DDD0', '--text-main': '#161813',
+          '--text-muted': '#5B6155', '--accent': '#B5F22B', '--accent-text': '#131218',
+          '--secondary': '#0E7490', '--highlight': '#6638D9'
+        }
+      },
+      aegean: {
+        name: 'Aegean & Scarlet',
+        dark: {
+          '--bg-page': '#0D1520', '--bg-card': '#152233', '--bg-input': '#0D1520',
+          '--bg-pill': '#1D2F47', '--border': '#273D59', '--text-main': '#EFE8DE',
+          '--text-muted': '#9FB0C4', '--accent': '#D21624', '--accent-text': '#FFFFFF',
+          '--secondary': '#5CA4EA', '--highlight': '#1664B0'
+        },
+        light: {
+          '--bg-page': '#EFE8DE', '--bg-card': '#FFFFFF', '--bg-input': '#F7F3ED',
+          '--bg-pill': '#E5DCCF', '--border': '#D8CCBC', '--text-main': '#162436',
+          '--text-muted': '#5C6B7C', '--accent': '#1664B0', '--accent-text': '#FFFFFF',
+          '--secondary': '#D21624', '--highlight': '#D21624'
+        }
+      },
+      bluebonnet: {
+        name: 'Bluebonnet & Blaze',
+        dark: {
+          '--bg-page': '#0E0B29', '--bg-card': '#171242', '--bg-input': '#0E0B29',
+          '--bg-pill': '#221C5C', '--border': '#31287A', '--text-main': '#F8F2D8',
+          '--text-muted': '#ACA8D1', '--accent': '#FF4E02', '--accent-text': '#FFFFFF',
+          '--secondary': '#8C80FF', '--highlight': '#1400C3'
+        },
+        light: {
+          '--bg-page': '#F8F2D8', '--bg-card': '#FFFFFF', '--bg-input': '#F3ECD0',
+          '--bg-pill': '#EAE1BE', '--border': '#DCD1A6', '--text-main': '#1400C3',
+          '--text-muted': '#4D4782', '--accent': '#1400C3', '--accent-text': '#F8F2D8',
+          '--secondary': '#FF4E02', '--highlight': '#FF4E02'
+        }
+      },
+      blush: {
+        name: 'Blush & Teal',
+        dark: {
+          '--bg-page': '#0F1A1C', '--bg-card': '#162629', '--bg-input': '#0F1A1C',
+          '--bg-pill': '#1F3438', '--border': '#29444A', '--text-main': '#F4F7F6',
+          '--text-muted': '#94AEB3', '--accent': '#F29AB9', '--accent-text': '#131A1B',
+          '--secondary': '#4AC6D9', '--highlight': '#0B6A88'
+        },
+        light: {
+          '--bg-page': '#F4F7F6', '--bg-card': '#FFFFFF', '--bg-input': '#EEF3F1',
+          '--bg-pill': '#E2ECE9', '--border': '#CFDCD8', '--text-main': '#0E2429',
+          '--text-muted': '#526B70', '--accent': '#0B6A88', '--accent-text': '#FFFFFF',
+          '--secondary': '#F29AB9', '--highlight': '#D94B80'
+        }
+      }
+    };
+
+    // ========================================================================
+    // DATA DEFAULT
+    // ========================================================================
+    const DEFAULT_MEMBERS = [
+      { id: 'Papa', nama: 'Account 1', ikon: '👨' },
+      { id: 'Buna', nama: 'Account 2', ikon: '👩' }
+    ];
+
+    const DEFAULT_WALLETS = [
+      { id: 'saqu_papa', nama: 'Bank Saqu', pemilik: 'Papa', tipe: 'Bank' },
+      { id: 'bca_papa', nama: 'Bank BCA', pemilik: 'Papa', tipe: 'Bank' },
+      { id: 'tunai_papa', nama: 'Tunai', pemilik: 'Papa', tipe: 'Tunai' },
+      { id: 'saqu_buna', nama: 'Bank Saqu', pemilik: 'Buna', tipe: 'Bank' },
+      { id: 'bca_buna', nama: 'Bank BCA', pemilik: 'Buna', tipe: 'Bank' },
+      { id: 'tunai_buna', nama: 'Tunai', pemilik: 'Buna', tipe: 'Tunai' }
+    ];
+
+    const DEFAULT_EXPENSE_CATS = [
+      { id: 'dapur', nama: 'Belanja Harian & Makan', ikon: '🛒', warna: '#10b981' },
+      { id: 'tagihan', nama: 'Tagihan & Utilitas', ikon: '⚡', warna: '#3b82f6' },
+      { id: 'cicilan', nama: 'Cicilan / KPR / Kontrakan', ikon: '🏠', warna: '#ef4444' },
+      { id: 'hutang', nama: 'Hutang', ikon: '💳', warna: '#f97316' },
+      { id: 'orang_tua', nama: 'Orang Tua', ikon: '👴', warna: '#14b8a6' },
+      { id: 'kuliah', nama: 'Kuliah', ikon: '🎓', warna: '#6366f1' },
+      { id: 'kesehatan', nama: 'Kesehatan & Obat', ikon: '💊', warna: '#06b6d4' },
+      { id: 'hiburan', nama: 'Hiburan / Liburan / Fashion', ikon: '🛍️', warna: '#a855f7' }
+    ];
+
+    const DEFAULT_EXPENSE_GROUPS = {
+      KEBUTUHAN: [
+        {
+          id: 'konsumsi',
+          nama: 'Konsumsi',
+          warna: '#4f46e5',
+          subs: [
+            { id: 'k_bahan', nama: 'Belanja bahan makanan' },
+            { id: 'k_makan', nama: 'Makan sehari-hari' },
+            { id: 'k_air', nama: 'Air minum' },
+            { id: 'k_bumbu', nama: 'Bumbu & sembako' },
+            { id: 'k_lain', nama: 'Kebutuhan konsumsi lainnya' }
+          ]
+        },
+        {
+          id: 'rumah_tangga',
+          nama: 'Kebutuhan Rumah Tangga',
+          warna: '#3b82f6',
+          subs: [
+            { id: 'rt_listrik', nama: 'Listrik / token listrik' },
+            { id: 'rt_air', nama: 'Air / PDAM' },
+            { id: 'rt_gas', nama: 'Gas LPG' },
+            { id: 'rt_wifi', nama: 'Internet & WiFi' },
+            { id: 'rt_bersih', nama: 'Kebersihan & perlengkapan rumah' },
+            { id: 'rt_sewa', nama: 'Sewa / cicilan rumah' },
+            { id: 'rt_rawat', nama: 'Perbaikan & perawatan rumah' }
+          ]
+        },
+        {
+          id: 'bayi_anak',
+          nama: 'Bayi dan Anak',
+          warna: '#6366f1',
+          subs: [
+            { id: 'ba_susu', nama: 'Susu formula & MPASI' },
+            { id: 'ba_popok', nama: 'Popok & tisu basah' },
+            { id: 'ba_mandi', nama: 'Perlengkapan mandi & perawatan bayi' },
+            { id: 'ba_baju', nama: 'Pakaian anak' },
+            { id: 'ba_sehat', nama: 'Kesehatan & imunisasi anak' },
+            { id: 'ba_mainan', nama: 'Mainan edukasi & buku anak' },
+            { id: 'ba_lain', nama: 'Kebutuhan anak lainnya' }
+          ]
+        },
+        {
+          id: 'transportasi',
+          nama: 'Transportasi',
+          warna: '#0ea5e9',
+          subs: [
+            { id: 'tr_bensin', nama: 'Bensin / BBM' },
+            { id: 'tr_tol', nama: 'Parkir & tol' },
+            { id: 'tr_umum', nama: 'Transportasi umum / ojek online' },
+            { id: 'tr_servis', nama: 'Servis & ganti oli kendaraan' },
+            { id: 'tr_pajak', nama: 'Pajak & asuransi kendaraan' }
+          ]
+        },
+        {
+          id: 'kesehatan_grp',
+          nama: 'Kesehatan',
+          warna: '#10b981',
+          subs: [
+            { id: 'ks_obat', nama: 'Obat-obatan & vitamin' },
+            { id: 'ks_dokter', nama: 'Periksa dokter / klinik' },
+            { id: 'ks_bpjs', nama: 'BPJS / asuransi kesehatan' },
+            { id: 'ks_gigi', nama: 'Perawatan gigi & mata' }
+          ]
+        },
+        {
+          id: 'komunikasi_tagihan',
+          nama: 'Komunikasi & Tagihan',
+          warna: '#14b8a6',
+          subs: [
+            { id: 'kt_rahman', nama: 'Pulsa & paket data Rahman' },
+            { id: 'kt_hana', nama: 'Pulsa & paket data Hana' },
+            { id: 'kt_admin', nama: 'Administrasi bank' }
+          ]
+        },
+        {
+          id: 'kewajiban_keluarga',
+          nama: 'Kewajiban & Keluarga',
+          warna: '#8b5cf6',
+          subs: [
+            { id: 'kk_ortu', nama: 'Orang tua / keluarga' },
+            { id: 'kk_zakat', nama: 'Zakat / infak / sedekah wajib' },
+            { id: 'kk_pajak', nama: 'Pajak & iuran warga' }
+          ]
+        }
+      ],
+      KEINGINAN: [
+        {
+          id: 'jajan_kuliner',
+          nama: 'Jajan & Kuliner',
+          warna: '#f59e0b',
+          subs: [
+            { id: 'jk_resto', nama: 'Makan di luar / restoran' },
+            { id: 'jk_kopi', nama: 'Minuman kekinian & kopi' },
+            { id: 'jk_camilan', nama: 'Camilan & dessert' },
+            { id: 'jk_pesan', nama: 'Pesan antar makanan' }
+          ]
+        },
+        {
+          id: 'gaya_hidup',
+          nama: 'Gaya Hidup & Belanja',
+          warna: '#f97316',
+          subs: [
+            { id: 'gh_fashion', nama: 'Pakaian & fashion' },
+            { id: 'gh_skincare', nama: 'Skincare & perawatan diri' },
+            { id: 'gh_gadget', nama: 'Elektronik & gadget' },
+            { id: 'gh_dekor', nama: 'Dekorasi & perabot estetik' },
+            { id: 'gh_market', nama: 'Belanja marketplace' }
+          ]
+        },
+        {
+          id: 'hiburan_liburan',
+          nama: 'Hiburan & Liburan',
+          warna: '#eab308',
+          subs: [
+            { id: 'hl_nonton', nama: 'Nonton / bioskop' },
+            { id: 'hl_stream', nama: 'Langganan streaming & aplikasi' },
+            { id: 'hl_wisata', nama: 'Wisata & staycation' },
+            { id: 'hl_hobi', nama: 'Aktivitas hobi' },
+            { id: 'hl_mainan', nama: 'Mainan & koleksi' }
+          ]
+        },
+        {
+          id: 'sosial_hadiah',
+          nama: 'Sosial & Hadiah',
+          warna: '#fb923c',
+          subs: [
+            { id: 'sh_kado', nama: 'Kado ulang tahun / pernikahan' },
+            { id: 'sh_traktir', nama: 'Traktir teman / rekan' },
+            { id: 'sh_donasi', nama: 'Donasi sukarela' }
+          ]
+        }
+      ]
+    };
+
+    const DEFAULT_INCOME_CATS = [
+      { id: 'gaji', nama: 'Gaji Bulanan', ikon: '💼' },
+      { id: 'bonus', nama: 'Bonus / THR', ikon: '🎁' },
+      { id: 'usaha', nama: 'Hasil Usaha', ikon: '🏪' },
+      { id: 'lainnya_in', nama: 'Pemasukan Lainnya', ikon: '💰' }
+    ];
+
+    const DEFAULT_GOALS = [
+      { id: 'goal_bibit', nama: 'BIBIT', subjudul: 'Investasi & Reksadana Keluarga', targetNominal: 50000000, terkumpulNominal: 0, ikon: '🌱' },
+      { id: 'goal_saqu', nama: 'Bank Saqu (Tabungan)', subjudul: 'Dana Darurat Keluarga', targetNominal: 30000000, terkumpulNominal: 0, ikon: '🏦' }
+    ];
+
+    const STORAGE_KEYS = {
+      resetFlag: 'dompetkita_v3_clean_zero',
+      members: 'dompetkita_members',
+      wallets: 'dompetkita_wallets',
+      pins: 'dompetkita_pins',
+      activeRole: 'dompetkita_active_role',
+      tx: 'dompetkita_tx',
+      logs: 'dompetkita_logs',
+      budgets: 'dompetkita_budgets',
+      goals: 'dompetkita_goals',
+      expenseGroups: 'dompetkita_expense_groups',
+      theme: 'dompetkita_theme',
+      colorMode: 'dompetkita_color_mode'
+    };
+
+    const loadJSON = (key, fallback) => {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const formatRupiah = (angka) => {
+      const n = Number(angka) || 0;
+      const abs = Math.abs(n).toLocaleString('id-ID');
+      return n < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+    };
+
+    const applyThemeVars = (themeKey, mode) => {
+      const palette = THEME_PALETTES[themeKey] || THEME_PALETTES.lime;
+      const vars = palette[mode] || palette.dark;
+      Object.entries(vars).forEach(([k, v]) => {
+        document.documentElement.style.setProperty(k, v);
+      });
+    };
+
+    // ========================================================================
+    // LAYAR LOGIN PIN (+ LUPA PIN KHUSUS ACCOUNT 1 DENGAN KODE "12345")
+    // ========================================================================
+    function LoginPinScreen({ allMembers, accountPins, initialSelectedRole, onSavePin, onUnlock, colorMode, onToggleMode }) {
+      const [selectedRoleId, setSelectedRoleId] = useState(initialSelectedRole || allMembers[0]?.id || 'Papa');
+      const [pinInput, setPinInput] = useState('');
+      const [confirmPinInput, setConfirmPinInput] = useState('');
+      const [errorMsg, setErrorMsg] = useState('');
+      const [isForgotPinMode, setIsForgotPinMode] = useState(false);
+      const [resetCodeInput, setResetCodeInput] = useState('');
+      const [newPinReset, setNewPinReset] = useState('');
+      const [confirmNewPinReset, setConfirmNewPinReset] = useState('');
+
+      const selectedMember = useMemo(
+        () => allMembers.find((m) => m.id === selectedRoleId) || allMembers[0],
+        [allMembers, selectedRoleId]
+      );
+      const savedPin = accountPins?.[selectedRoleId] || '';
+      const isSettingNewPin = !savedPin;
+      const isPrimarySelected = String(selectedRoleId) === 'Papa';
+
+      const handleSelectAccount = (roleId) => {
+        setSelectedRoleId(roleId);
+        setPinInput('');
+        setConfirmPinInput('');
+        setIsForgotPinMode(false);
+        setResetCodeInput('');
+        setNewPinReset('');
+        setConfirmNewPinReset('');
+        setErrorMsg('');
+      };
+
+      const handleSubmitForgotPin = (e) => {
+        e.preventDefault();
+        if (resetCodeInput.trim() !== '12345') {
+          setErrorMsg('Kode verifikasi lupa PIN salah.');
+          return;
+        }
+        const cleanNew = newPinReset.replace(/\D/g, '');
+        const cleanConfirm = confirmNewPinReset.replace(/\D/g, '');
+        if (cleanNew.length < 4 || cleanNew.length > 6) {
+          setErrorMsg('PIN baru harus 4 hingga 6 digit angka.');
+          return;
+        }
+        if (cleanNew !== cleanConfirm) {
+          setErrorMsg('Konfirmasi PIN baru tidak sama.');
+          return;
+        }
+        onSavePin(selectedRoleId, cleanNew);
+        onUnlock(selectedRoleId);
+      };
+
+      const handleSubmitPin = (e) => {
+        e.preventDefault();
+        const cleanPin = pinInput.replace(/\D/g, '');
+        if (cleanPin.length < 4 || cleanPin.length > 6) {
+          setErrorMsg('PIN harus 4 hingga 6 digit angka.');
+          return;
+        }
+        if (isSettingNewPin) {
+          const cleanConfirm = confirmPinInput.replace(/\D/g, '');
+          if (cleanPin !== cleanConfirm) {
+            setErrorMsg('Konfirmasi PIN tidak sama.');
+            return;
+          }
+          onSavePin(selectedRoleId, cleanPin);
+          onUnlock(selectedRoleId);
+        } else {
+          if (cleanPin !== String(savedPin)) {
+            setErrorMsg('PIN salah. Silakan coba lagi.');
+            return;
+          }
+          onUnlock(selectedRoleId);
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4" style={{ backgroundColor: 'var(--bg-page)', color: 'var(--text-main)' }}>
+          <div className="w-full max-w-md app-surface border rounded-3xl p-6 shadow-2xl space-y-5 relative">
+            <button
+              type="button"
+              onClick={onToggleMode}
+              className="absolute top-4 right-4 p-2 rounded-full app-pill text-xs"
+              title="Ganti Mode Gelap / Terang"
+            >
+              {colorMode === 'dark' ? '☀️' : '🌙'}
+            </button>
+
+            <div className="text-center">
+              <div className="w-12 h-12 rounded-2xl app-accent-bg flex items-center justify-center text-2xl mx-auto mb-3 font-black shadow-lg">
+                💼
+              </div>
+              <h1 className="text-xl font-black">DompetKita</h1>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>Pilih account & masukkan PIN untuk masuk</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-0.5">
+              {allMembers.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleSelectAccount(m.id)}
+                  className="p-3 rounded-2xl border text-left transition-all"
+                  style={{
+                    backgroundColor: selectedRoleId === m.id ? 'var(--bg-pill)' : 'var(--bg-input)',
+                    borderColor: selectedRoleId === m.id ? 'var(--accent)' : 'var(--border)',
+                    color: selectedRoleId === m.id ? 'var(--text-main)' : 'var(--text-muted)'
+                  }}
+                >
+                  <span className="text-xl block mb-1">{m.ikon}</span>
+                  <span className="text-xs font-extrabold block truncate">{m.nama}</span>
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={isForgotPinMode ? handleSubmitForgotPin : handleSubmitPin} className="space-y-4">
+              <div className="p-3.5 rounded-2xl border app-input flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xl">{selectedMember?.ikon}</span>
+                  <div>
+                    <p className="text-xs font-extrabold">{selectedMember?.nama}</p>
+                    <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      {isForgotPinMode
+                        ? 'Masukkan kode verifikasi untuk ganti PIN baru.'
+                        : isSettingNewPin
+                        ? 'Belum ada PIN. Buat PIN 4–6 angka.'
+                        : 'Masukkan PIN 4–6 angka.'}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-lg">🛡️</span>
+              </div>
+
+              {isForgotPinMode && isPrimarySelected ? (
+                <>
+                  <div>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider block mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                      Kode Verifikasi Lupa PIN
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      placeholder="Masukkan kode verifikasi"
+                      value={resetCodeInput}
+                      onChange={(e) => { setResetCodeInput(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                      className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider block mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                      PIN Baru (4–6 Angka)
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      placeholder="Buat PIN baru"
+                      value={newPinReset}
+                      onChange={(e) => { setNewPinReset(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                      className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider block mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                      Konfirmasi PIN Baru
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      placeholder="Ulangi PIN baru"
+                      value={confirmNewPinReset}
+                      onChange={(e) => { setConfirmNewPinReset(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                      className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+                    />
+                  </div>
+                  {errorMsg && <p className="text-xs font-bold text-rose-500 text-center">{errorMsg}</p>}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setIsForgotPinMode(false); setErrorMsg(''); }}
+                      className="px-4 py-3 rounded-full app-pill text-xs font-extrabold"
+                    >
+                      Batal
+                    </button>
+                    <button type="submit" className="flex-1 py-3 rounded-full app-accent-bg text-sm font-black shadow-lg">
+                      Ganti PIN & Masuk
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="text-[10px] font-extrabold uppercase tracking-wider block mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                      {isSettingNewPin ? 'Buat PIN Baru (4–6 Angka)' : 'Masukkan PIN'}
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      placeholder={isSettingNewPin ? 'Buat PIN baru' : 'Masukkan PIN'}
+                      value={pinInput}
+                      onChange={(e) => { setPinInput(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                      className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+                    />
+                  </div>
+                  {isSettingNewPin && (
+                    <div>
+                      <label className="text-[10px] font-extrabold uppercase tracking-wider block mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        Konfirmasi PIN Baru
+                      </label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        placeholder="Ulangi PIN"
+                        value={confirmPinInput}
+                        onChange={(e) => { setConfirmPinInput(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                        className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+                      />
+                    </div>
+                  )}
+                  {errorMsg && <p className="text-xs font-bold text-rose-500 text-center">{errorMsg}</p>}
+                  <button type="submit" className="w-full py-3.5 rounded-full app-accent-bg text-sm font-black shadow-lg">
+                    {isSettingNewPin ? `Simpan PIN & Masuk ${selectedMember?.nama || ''}` : `Masuk ke ${selectedMember?.nama || ''}`}
+                  </button>
+                  {isPrimarySelected && !isSettingNewPin && (
+                    <div className="text-center pt-1">
+                      <button
+                        type="button"
+                        onClick={() => { setIsForgotPinMode(true); setErrorMsg(''); }}
+                        className="text-xs font-bold hover:underline"
+                        style={{ color: 'var(--secondary)' }}
+                      >
+                        Lupa PIN?
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // APLIKASI UTAMA DOMPETKITA
+    // ========================================================================
+    function App() {
+      const [themeKey, setThemeKey] = useState(() => localStorage.getItem(STORAGE_KEYS.theme) || 'lime');
+      const [colorMode, setColorMode] = useState(() => localStorage.getItem(STORAGE_KEYS.colorMode) || 'dark');
+
+      useEffect(() => {
+        applyThemeVars(themeKey, colorMode);
+        localStorage.setItem(STORAGE_KEYS.theme, themeKey);
+        localStorage.setItem(STORAGE_KEYS.colorMode, colorMode);
+      }, [themeKey, colorMode]);
+
+      // Reset sekali ke Rp 0 saat versi ini dibuka
+      useEffect(() => {
+        if (!localStorage.getItem(STORAGE_KEYS.resetFlag)) {
+          localStorage.setItem(STORAGE_KEYS.tx, '[]');
+          localStorage.setItem(STORAGE_KEYS.logs, '[]');
+          localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(DEFAULT_GOALS));
+          localStorage.setItem(STORAGE_KEYS.resetFlag, '1');
+        }
+      }, []);
+
+      const [members, setMembers] = useState(() => loadJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+      const [wallets, setWallets] = useState(() => loadJSON(STORAGE_KEYS.wallets, DEFAULT_WALLETS));
+      const [accountPins, setAccountPins] = useState(() => loadJSON(STORAGE_KEYS.pins, {}));
+      const [transactions, setTransactions] = useState(() => {
+        if (!localStorage.getItem(STORAGE_KEYS.resetFlag)) return [];
+        return loadJSON(STORAGE_KEYS.tx, []);
+      });
+      const [activityLogs, setActivityLogs] = useState(() => {
+        if (!localStorage.getItem(STORAGE_KEYS.resetFlag)) return [];
+        return loadJSON(STORAGE_KEYS.logs, []);
+      });
+      const [budgets, setBudgets] = useState(() => loadJSON(STORAGE_KEYS.budgets, []));
+      const [goals, setGoals] = useState(() => loadJSON(STORAGE_KEYS.goals, DEFAULT_GOALS));
+      const [expenseGroups, setExpenseGroups] = useState(() => loadJSON(STORAGE_KEYS.expenseGroups, DEFAULT_EXPENSE_GROUPS));
+
+      const [activeRole, setActiveRole] = useState(() => localStorage.getItem(STORAGE_KEYS.activeRole) || 'Papa');
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [txSubView, setTxSubView] = useState('riwayat');
+      const [selectedMonth, setSelectedMonth] = useState(() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      });
+      const [filterMember, setFilterMember] = useState(activeRole);
+      const [walletOwnerFilter, setWalletOwnerFilter] = useState(activeRole);
+
+      const [showTxModal, setShowTxModal] = useState(false);
+      const [showBudgetModal, setShowBudgetModal] = useState(false);
+      const [showGoalModal, setShowGoalModal] = useState(false);
+      const [showSetorModal, setShowSetorModal] = useState(null);
+      const [showManageAccounts, setShowManageAccounts] = useState(false);
+      const [showRekeningKoran, setShowRekeningKoran] = useState(false);
+      const [pendingSwitchRole, setPendingSwitchRole] = useState(null);
+      const [toast, setToast] = useState(null);
+
+      const isPrimaryUser = String(activeRole) === 'Papa';
+      const activeMember = members.find((m) => m.id === activeRole) || members[0];
+
+      const showToast = (msg, type = 'success') => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3000);
+      };
+
+      const saveState = (key, value, setter) => {
+        setter(value);
+        localStorage.setItem(key, JSON.stringify(value));
+      };
+
+      const addLog = (aksi, detail, nominal = 0) => {
+        const entry = {
+          id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+          aksi,
+          pelakuId: activeRole,
+          pelakuNama: activeMember?.nama || activeRole,
+          detail,
+          nominal: Number(nominal) || 0,
+          timestamp: Date.now()
+        };
+        const updated = [entry, ...activityLogs].slice(0, 200);
+        saveState(STORAGE_KEYS.logs, updated, setActivityLogs);
+      };
+
+      const handleSavePin = (roleId, pin) => {
+        const updated = { ...accountPins, [roleId]: pin };
+        saveState(STORAGE_KEYS.pins, updated, setAccountPins);
+        addLog('PIN', `PIN diperbarui untuk ${members.find((m) => m.id === roleId)?.nama || roleId}`);
+      };
+
+      const handleUnlock = (roleId) => {
+        setActiveRole(roleId);
+        setFilterMember(roleId);
+        setWalletOwnerFilter(roleId);
+        localStorage.setItem(STORAGE_KEYS.activeRole, roleId);
+        setIsUnlocked(true);
+        setPendingSwitchRole(null);
+      };
+
+      // Minta verifikasi PIN setiap kali ingin berpindah/melihat akun lain
+      const requestAccountSwitch = (targetRoleId) => {
+        if (targetRoleId === activeRole || targetRoleId === 'Semua') {
+          setFilterMember(targetRoleId);
+          return;
+        }
+        setPendingSwitchRole(targetRoleId);
+      };
+
+      // Hitung saldo dompet & ringkasan
+      const walletBalances = useMemo(() => {
+        const mapSaldo = {};
+        wallets.forEach((w) => { mapSaldo[w.id] = 0; });
+        transactions.forEach((tx) => {
+          const nom = Number(tx.nominal) || 0;
+          if (tx.tipe === 'pemasukan') {
+            mapSaldo[tx.dompetId] = (mapSaldo[tx.dompetId] || 0) + nom;
+          } else if (tx.tipe === 'pengeluaran' || tx.tipe === 'transfer_tabungan') {
+            mapSaldo[tx.dompetId] = (mapSaldo[tx.dompetId] || 0) - nom;
+          } else if (tx.tipe === 'transfer') {
+            mapSaldo[tx.dompetId] = (mapSaldo[tx.dompetId] || 0) - nom;
+            if (tx.dompetTujuanId) {
+              mapSaldo[tx.dompetTujuanId] = (mapSaldo[tx.dompetTujuanId] || 0) + nom;
+            }
+          }
+        });
+
+        const saldoPerMember = {};
+        members.forEach((m) => {
+          saldoPerMember[m.id] = wallets
+            .filter((w) => w.pemilik === m.id)
+            .reduce((s, w) => s + (mapSaldo[w.id] || 0), 0);
+        });
+
+        const totalDompet = Object.values(mapSaldo).reduce((a, b) => a + b, 0);
+        const totalTabungan = goals.reduce((s, g) => s + (Number(g.terkumpulNominal) || 0), 0);
+        return { mapSaldo, saldoPerMember, totalDompet, totalTabungan };
+      }, [wallets, transactions, members, goals]);
+
+      const filteredTx = useMemo(() => {
+        return transactions.filter((tx) => {
+          const matchMonth = tx.tanggal && tx.tanggal.startsWith(selectedMonth);
+          const matchMember = filterMember === 'Semua' || tx.dicatatOlehPeran === filterMember;
+          return matchMonth && matchMember;
+        });
+      }, [transactions, selectedMonth, filterMember]);
+
+      const monthlyStats = useMemo(() => {
+        const monthTxs = transactions.filter((tx) => tx.tanggal && tx.tanggal.startsWith(selectedMonth));
+        const perMember = {};
+        members.forEach((m) => { perMember[m.id] = { masuk: 0, keluar: 0 }; });
+        let totalMasuk = 0;
+        let totalKeluar = 0;
+        monthTxs.forEach((tx) => {
+          const nom = Number(tx.nominal) || 0;
+          if (!perMember[tx.dicatatOlehPeran]) perMember[tx.dicatatOlehPeran] = { masuk: 0, keluar: 0 };
+          if (tx.tipe === 'pemasukan') {
+            totalMasuk += nom;
+            perMember[tx.dicatatOlehPeran].masuk += nom;
+          } else if (tx.tipe === 'pengeluaran') {
+            totalKeluar += nom;
+            perMember[tx.dicatatOlehPeran].keluar += nom;
+          }
+        });
+        return { totalMasuk, totalKeluar, perMember };
+      }, [transactions, selectedMonth, members]);
+
+      const visibleLogs = useMemo(() => {
+        if (isPrimaryUser) return activityLogs;
+        return activityLogs.filter((l) => l.pelakuId === activeRole);
+      }, [activityLogs, isPrimaryUser, activeRole]);
+
+      const handleAddTx = (tx) => {
+        const updated = [tx, ...transactions];
+        saveState(STORAGE_KEYS.tx, updated, setTransactions);
+        addLog('TAMBAH', `${tx.tipe.toUpperCase()}: ${tx.kategoriNama}${tx.subKategori ? ` (${tx.subKategori})` : ''}`, tx.nominal);
+        setShowTxModal(false);
+        showToast('Transaksi berhasil disimpan!');
+      };
+
+      const handleDeleteTx = (tx) => {
+        if (tx.dicatatOlehPeran !== activeRole) {
+          showToast('Hanya pemilik transaksi yang dapat menghapusnya.', 'error');
+          return;
+        }
+        const updated = transactions.filter((t) => t.id !== tx.id);
+        saveState(STORAGE_KEYS.tx, updated, setTransactions);
+        if (tx.tipe === 'transfer_tabungan' && tx.goalId) {
+          const updatedGoals = goals.map((g) =>
+            g.id === tx.goalId
+              ? { ...g, terkumpulNominal: Math.max(0, (Number(g.terkumpulNominal) || 0) - (Number(tx.nominal) || 0)) }
+              : g
+          );
+          saveState(STORAGE_KEYS.goals, updatedGoals, setGoals);
+        }
+        addLog('HAPUS', `Menghapus ${tx.kategoriNama}`, tx.nominal);
+        showToast('Transaksi dihapus.');
+      };
+
+      const handleDeleteLog = (logId) => {
+        if (!isPrimaryUser) return;
+        const updated = activityLogs.filter((l) => l.id !== logId);
+        saveState(STORAGE_KEYS.logs, updated, setActivityLogs);
+        showToast('Log dihapus.');
+      };
+
+      if (!isUnlocked) {
+        return (
+          <LoginPinScreen
+            allMembers={members}
+            accountPins={accountPins}
+            initialSelectedRole={activeRole}
+            onSavePin={handleSavePin}
+            onUnlock={handleUnlock}
+            colorMode={colorMode}
+            onToggleMode={() => setColorMode((m) => (m === 'dark' ? 'light' : 'dark'))}
+          />
+        );
+      }
+
+      return (
+        <div className="min-h-screen pb-24">
+          {toast && (
+            <div className={`no-print fixed top-4 right-4 z-50 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-extrabold ${
+              toast.type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white border border-white/10'
+            }`}>
+              {toast.msg}
+            </div>
+          )}
+
+          {/* HEADER */}
+          <header className="no-print sticky top-0 z-30 border-b app-surface/95 backdrop-blur px-4 py-3">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center font-black text-lg" style={{ backgroundColor: 'var(--secondary)', color: '#131218' }}>
+                  💼
+                </div>
+                <div>
+                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                    Hello, <strong style={{ color: 'var(--text-main)' }}>{activeMember?.nama}!</strong>
+                  </p>
+                  <h1 className="text-base font-black leading-tight">DompetKita</h1>
+                </div>
+              </div>
+
+              <div className="flex items-center flex-wrap gap-2">
+                <select
+                  value={themeKey}
+                  onChange={(e) => setThemeKey(e.target.value)}
+                  className="px-2.5 py-2 rounded-full border app-input text-[11px] font-bold outline-none"
+                  title="Pilih Tema Warna"
+                >
+                  {Object.entries(THEME_PALETTES).map(([k, p]) => (
+                    <option key={k} value={k}>🎨 {p.name}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => setColorMode((m) => (m === 'dark' ? 'light' : 'dark'))}
+                  className="p-2 rounded-full app-pill text-xs"
+                  title="Mode Gelap / Terang"
+                >
+                  {colorMode === 'dark' ? '☀️' : '🌙'}
+                </button>
+                {isPrimaryUser && (
+                  <button
+                    onClick={() => setShowManageAccounts(true)}
+                    className="px-3 py-2 rounded-full app-pill text-xs font-extrabold hover:opacity-90"
+                  >
+                    👥 Kelola Account
+                  </button>
+                )}
+                <button
+                  onClick={() => setIsUnlocked(false)}
+                  className="px-3 py-2 rounded-full app-pill text-xs font-bold"
+                >
+                  Ganti Akun
+                </button>
+              </div>
+            </div>
+
+            {/* NAVIGASI & FILTER */}
+            <div className="max-w-6xl mx-auto mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--border)' }}>
+              <nav className="flex items-center gap-1 overflow-x-auto">
+                {[
+                  { id: 'dashboard', label: '🏠 Ringkasan' },
+                  { id: 'dompet', label: '👛 Dompet' },
+                  { id: 'riwayat', label: '📜 Riwayat & Log' },
+                  { id: 'anggaran', label: '📊 Anggaran' },
+                  { id: 'tabungan', label: '🎯 Tabungan' },
+                  { id: 'kategori', label: '🏷️ Kategori' },
+                  { id: 'analisis', label: '📈 Analisis' }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className="px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition-all"
+                    style={{
+                      backgroundColor: activeTab === tab.id ? 'var(--accent)' : 'transparent',
+                      color: activeTab === tab.id ? 'var(--accent-text)' : 'var(--text-muted)'
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+              <div className="flex items-center gap-2">
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-full border app-input text-[11px] font-bold outline-none"
+                />
+                <select
+                  value={filterMember}
+                  onChange={(e) => requestAccountSwitch(e.target.value)}
+                  className="px-3 py-1.5 rounded-full text-[11px] font-extrabold outline-none"
+                  style={{ backgroundColor: 'var(--highlight)', color: '#ffffff' }}
+                >
+                  <option value="Semua">Semua Account</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>{m.ikon} {m.nama}{m.id !== activeRole ? ' 🔒' : ''}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </header>
+
+          {/* KONTEN UTAMA */}
+          <main className="no-print max-w-6xl mx-auto px-4 pt-6 space-y-6">
+            {/* TAB: RINGKASAN */}
+            {activeTab === 'dashboard' && (
+              <>
+                <div className="rounded-3xl p-6 shadow-xl app-accent-bg space-y-5">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-80">Total Saldo Dompet Keseluruhan</p>
+                      <h2 className="text-3xl sm:text-4xl font-black mt-1">{formatRupiah(walletBalances.totalDompet)}</h2>
+                      <p className="text-xs font-semibold opacity-80 mt-1">
+                        Tabungan Terpisah: <strong>{formatRupiah(walletBalances.totalTabungan)}</strong>
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setShowRekeningKoran(true)}
+                        className="px-4 py-2.5 rounded-full bg-white/90 hover:bg-white text-[#131218] text-xs font-extrabold"
+                      >
+                        📄 Rekening Koran (PDF)
+                      </button>
+                      <button
+                        onClick={() => setShowTxModal(true)}
+                        className="px-4 py-2.5 rounded-full bg-[#131218] text-white text-xs font-extrabold"
+                      >
+                        + Catat Transaksi
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {members.map((m) => {
+                      const isActive = m.id === activeRole;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => requestAccountSwitch(m.id)}
+                          className={`p-4 rounded-2xl text-left transition-all border ${
+                            isActive
+                              ? 'bg-[#131218] text-white border-[#131218]'
+                              : 'bg-white/25 hover:bg-white/40 border-black/10 text-inherit'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[11px] font-extrabold uppercase mb-1">
+                            <span>{m.ikon} Saldo {m.nama}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] ${isActive ? 'bg-white/20 text-white' : 'bg-black/15'}`}>
+                              {isActive ? 'AKTIF' : '🔒 PIN'}
+                            </span>
+                          </div>
+                          <p className="text-lg font-black">{formatRupiah(walletBalances.saldoPerMember[m.id] || 0)}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* RINGKASAN PEMASUKAN & PENGELUARAN BULAN INI */}
+                <div className="app-surface border rounded-3xl p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-black text-base">Pengeluaran & Pemasukan ({selectedMonth})</h3>
+                    <div className="flex gap-2 text-xs font-extrabold">
+                      <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500">
+                        Masuk: +{formatRupiah(monthlyStats.totalMasuk)}
+                      </span>
+                      <span className="px-3 py-1 rounded-full bg-rose-500/15 text-rose-500">
+                        Keluar: -{formatRupiah(monthlyStats.totalKeluar)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {members.map((m) => {
+                      const st = monthlyStats.perMember[m.id] || { masuk: 0, keluar: 0 };
+                      return (
+                        <div key={m.id} className="p-4 rounded-2xl border app-input space-y-2">
+                          <div className="flex items-center justify-between text-xs font-extrabold">
+                            <span>{m.ikon} {m.nama}</span>
+                            <span className="text-emerald-500">+{formatRupiah(st.masuk)}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+                            <span>Pengeluaran</span>
+                            <span className="font-extrabold text-rose-500">-{formatRupiah(st.keluar)}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* TAB: DOMPET */}
+            {activeTab === 'dompet' && (
+              <div className="app-surface border rounded-3xl p-5 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-black text-lg">Daftar Dompet & Rekening</h2>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Saldo setiap dompet terhitung otomatis dari transaksi</p>
+                  </div>
+                  <select
+                    value={walletOwnerFilter}
+                    onChange={(e) => {
+                      const target = e.target.value;
+                      if (target !== activeRole && target !== 'Semua') {
+                        requestAccountSwitch(target);
+                      } else {
+                        setWalletOwnerFilter(target);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-full border app-input text-xs font-bold outline-none"
+                  >
+                    <option value={activeRole}>{activeMember?.ikon} {activeMember?.nama} (Aktif)</option>
+                    {members.filter((m) => m.id !== activeRole).map((m) => (
+                      <option key={m.id} value={m.id}>{m.ikon} {m.nama} 🔒</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {wallets.filter((w) => w.pemilik === walletOwnerFilter).map((w) => (
+                    <div key={w.id} className="p-4 rounded-2xl border app-input flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-extrabold">{w.nama}</p>
+                        <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{w.tipe}</p>
+                      </div>
+                      <span className="text-sm font-black">{formatRupiah(walletBalances.mapSaldo[w.id] || 0)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: RIWAYAT & LOG */}
+            {activeTab === 'riwayat' && (
+              <div className="app-surface border rounded-3xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex gap-1 p-1 rounded-full border app-input">
+                    <button
+                      onClick={() => setTxSubView('riwayat')}
+                      className="px-4 py-1.5 rounded-full text-xs font-extrabold"
+                      style={{
+                        backgroundColor: txSubView === 'riwayat' ? 'var(--accent)' : 'transparent',
+                        color: txSubView === 'riwayat' ? 'var(--accent-text)' : 'var(--text-muted)'
+                      }}
+                    >
+                      Riwayat Transaksi ({filteredTx.length})
+                    </button>
+                    <button
+                      onClick={() => setTxSubView('log')}
+                      className="px-4 py-1.5 rounded-full text-xs font-extrabold"
+                      style={{
+                        backgroundColor: txSubView === 'log' ? 'var(--accent)' : 'transparent',
+                        color: txSubView === 'log' ? 'var(--accent-text)' : 'var(--text-muted)'
+                      }}
+                    >
+                      Log Aktivitas ({visibleLogs.length})
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setShowRekeningKoran(true)}
+                    className="px-3.5 py-2 rounded-full app-pill text-xs font-extrabold"
+                  >
+                    📄 Rekening Koran (PDF)
+                  </button>
+                </div>
+
+                {txSubView === 'riwayat' ? (
+                  filteredTx.length === 0 ? (
+                    <p className="text-xs text-center py-10" style={{ color: 'var(--text-muted)' }}>Belum ada transaksi bulan ini.</p>
+                  ) : (
+                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                      {filteredTx.map((tx) => (
+                        <div key={tx.id} className="py-3.5 flex items-center justify-between gap-3">
+                          <div>
+                            <p className="font-extrabold text-sm flex items-center flex-wrap gap-1.5">
+                              <span>{tx.kategoriNama}</span>
+                              {tx.tipe === 'pengeluaran' && tx.subKategori && (
+                                <span className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase ${
+                                  tx.subKategori === 'KEBUTUHAN'
+                                    ? 'bg-emerald-500/20 text-emerald-500'
+                                    : 'bg-purple-500/20 text-purple-400'
+                                }`}>
+                                  {tx.subKategori}
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                              {tx.tanggal} • {tx.dompetNama} • Dicatat: <strong>{tx.dicatatOlehNama}</strong> {tx.catatan ? `• ${tx.catatan}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className={`font-extrabold text-sm ${
+                              tx.tipe === 'pemasukan' ? 'text-emerald-500' : tx.tipe === 'transfer_tabungan' ? 'text-sky-400' : 'text-rose-500'
+                            }`}>
+                              {tx.tipe === 'pemasukan' ? '+' : '-'}{formatRupiah(tx.nominal)}
+                            </span>
+                            {tx.dicatatOlehPeran === activeRole ? (
+                              <button onClick={() => handleDeleteTx(tx)} className="text-xs hover:text-rose-500" title="Hapus Transaksi">🗑️</button>
+                            ) : (
+                              <span className="text-xs opacity-50" title="Hanya pembuat yang bisa menghapus">🔒</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  visibleLogs.length === 0 ? (
+                    <p className="text-xs text-center py-10" style={{ color: 'var(--text-muted)' }}>Belum ada log aktivitas.</p>
+                  ) : (
+                    <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
+                      {visibleLogs.map((l) => (
+                        <div key={l.id} className="py-3 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <p className="font-bold">
+                              <span className="px-2 py-0.5 rounded-full app-pill mr-1.5 text-[10px]">{l.aksi}</span>
+                              {l.detail}
+                            </p>
+                            <p style={{ color: 'var(--text-muted)' }} className="mt-0.5">
+                              Oleh <strong>{l.pelakuNama}</strong> • {new Date(l.timestamp).toLocaleString('id-ID')}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {l.nominal > 0 && <span className="font-extrabold">{formatRupiah(l.nominal)}</span>}
+                            {isPrimaryUser && (
+                              <button onClick={() => handleDeleteLog(l.id)} className="hover:text-rose-500" title="Hapus Log">🗑️</button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+
+            {/* TAB: ANGGARAN */}
+            {activeTab === 'anggaran' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-black text-lg">Anggaran Bulanan</h2>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Pantau batas pengeluaran bulan {selectedMonth}</p>
+                  </div>
+                  <button onClick={() => setShowBudgetModal(true)} className="px-4 py-2 rounded-full app-accent-bg text-xs font-black">
+                    + Atur Anggaran
+                  </button>
+                </div>
+                {budgets.length === 0 ? (
+                  <div className="app-surface border rounded-3xl p-10 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Belum ada anggaran yang diatur.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {budgets.map((b) => {
+                      const terpakai = transactions
+                        .filter((t) => t.tipe === 'pengeluaran' && t.tanggal?.startsWith(selectedMonth) && t.kategoriId === b.kategoriId)
+                        .reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+                      const persen = Math.min(100, Math.round((terpakai / (Number(b.batasNominal) || 1)) * 100));
+                      return (
+                        <div key={b.id} className="app-surface border rounded-2xl p-4 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-extrabold text-sm">{b.kategoriNama}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-black">{persen}%</span>
+                              {isPrimaryUser && (
+                                <button
+                                  onClick={() => {
+                                    const updated = budgets.filter((x) => x.id !== b.id);
+                                    saveState(STORAGE_KEYS.budgets, updated, setBudgets);
+                                    addLog('HAPUS', `Menghapus anggaran ${b.kategoriNama}`);
+                                  }}
+                                  className="text-xs hover:text-rose-500"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="w-full h-2.5 rounded-full overflow-hidden app-input">
+                            <div className={`h-full rounded-full ${persen >= 100 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${persen}%` }} />
+                          </div>
+                          <div className="flex justify-between text-xs" style={{ color: 'var(--text-muted)' }}>
+                            <span>Terpakai: {formatRupiah(terpakai)}</span>
+                            <span>Batas: {formatRupiah(b.batasNominal)}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB: TABUNGAN */}
+            {activeTab === 'tabungan' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-black text-lg">Target Tabungan</h2>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Total terkumpul: <strong>{formatRupiah(walletBalances.totalTabungan)}</strong></p>
+                  </div>
+                  <button onClick={() => setShowGoalModal(true)} className="px-4 py-2 rounded-full app-accent-bg text-xs font-black">
+                    + Target Baru
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {goals.map((g) => {
+                    const persen = g.targetNominal > 0 ? Math.min(100, Math.round(((g.terkumpulNominal || 0) / g.targetNominal) * 100)) : 0;
+                    return (
+                      <div key={g.id} className="app-surface border rounded-2xl p-5 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <span className="text-2xl">{g.ikon || '🎯'}</span>
+                            <div>
+                              <h3 className="font-black text-sm">{g.nama}</h3>
+                              {g.subjudul && <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>{g.subjudul}</p>}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => setShowSetorModal(g)}
+                              className="px-3 py-1.5 rounded-full app-accent-bg text-xs font-black"
+                            >
+                              + Setor
+                            </button>
+                            {isPrimaryUser && (
+                              <button
+                                onClick={() => {
+                                  const updated = goals.filter((x) => x.id !== g.id);
+                                  saveState(STORAGE_KEYS.goals, updated, setGoals);
+                                  addLog('HAPUS', `Menghapus tabungan ${g.nama}`);
+                                }}
+                                className="p-1.5 text-xs hover:text-rose-500"
+                              >
+                                🗑️
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="w-full h-2.5 rounded-full overflow-hidden app-input">
+                          <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${persen}%` }} />
+                        </div>
+                        <div className="flex justify-between text-xs">
+                          <span className="font-extrabold text-emerald-500">{formatRupiah(g.terkumpulNominal || 0)} ({persen}%)</span>
+                          <span style={{ color: 'var(--text-muted)' }}>Target: {formatRupiah(g.targetNominal)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB: ANALISIS */}
+            {activeTab === 'analisis' && (
+              <AnalisisChartView
+                transactions={transactions}
+                selectedMonth={selectedMonth}
+                members={members}
+                activeRole={activeRole}
+                isPrimaryUser={isPrimaryUser}
+              />
+            )}
+          </main>
+
+          {/* MODALS */}
+          {showTxModal && (
+            <ModalCatatTransaksi
+              activeRole={activeRole}
+              activeMemberName={activeMember?.nama || activeRole}
+              wallets={wallets}
+              walletBalances={walletBalances.mapSaldo}
+              expenseGroups={expenseGroups}
+              onClose={() => setShowTxModal(false)}
+              onSave={handleAddTx}
+            />
+          )}
+
+          {showBudgetModal && (
+            <ModalAturAnggaran
+              onClose={() => setShowBudgetModal(false)}
+              onSave={(budget) => {
+                const others = budgets.filter((b) => b.kategoriId !== budget.kategoriId);
+                saveState(STORAGE_KEYS.budgets, [budget, ...others], setBudgets);
+                addLog('ANGGARAN', `Mengatur anggaran ${budget.kategoriNama}`, budget.batasNominal);
+                setShowBudgetModal(false);
+                showToast('Anggaran disimpan!');
+              }}
+            />
+          )}
+
+          {showGoalModal && (
+            <ModalTargetTabungan
+              onClose={() => setShowGoalModal(false)}
+              onSave={(goal) => {
+                saveState(STORAGE_KEYS.goals, [...goals, goal], setGoals);
+                addLog('TABUNGAN', `Membuat target ${goal.nama}`, goal.targetNominal);
+                setShowGoalModal(false);
+                showToast('Target tabungan dibuat!');
+              }}
+            />
+          )}
+
+          {showSetorModal && (
+            <ModalSetorTabungan
+              goal={showSetorModal}
+              activeRole={activeRole}
+              activeMemberName={activeMember?.nama || activeRole}
+              wallets={wallets.filter((w) => w.pemilik === activeRole)}
+              walletBalances={walletBalances.mapSaldo}
+              onClose={() => setShowSetorModal(null)}
+              onConfirm={(dompetId, nominal) => {
+                const dompet = wallets.find((w) => w.id === dompetId);
+                const updatedGoals = goals.map((g) =>
+                  g.id === showSetorModal.id
+                    ? { ...g, terkumpulNominal: (Number(g.terkumpulNominal) || 0) + nominal }
+                    : g
+                );
+                saveState(STORAGE_KEYS.goals, updatedGoals, setGoals);
+                handleAddTx({
+                  id: String(Date.now()),
+                  tipe: 'transfer_tabungan',
+                  kategoriId: 'transfer_tabungan',
+                  kategoriNama: `Setor Tabungan (${showSetorModal.nama})`,
+                  goalId: showSetorModal.id,
+                  nominal,
+                  dompetId,
+                  dompetNama: dompet?.nama || '',
+                  tanggal: new Date().toISOString().split('T')[0],
+                  catatan: `Setor ke ${showSetorModal.nama}`,
+                  dicatatOlehNama: activeMember?.nama || activeRole,
+                  dicatatOlehPeran: activeRole,
+                  createdAt: Date.now()
+                });
+                setShowSetorModal(null);
+              }}
+            />
+          )}
+
+          {showManageAccounts && isPrimaryUser && (
+            <ModalKelolaAccount
+              members={members}
+              activeRole={activeRole}
+              accountPins={accountPins}
+              onClose={() => setShowManageAccounts(false)}
+              onAddMember={(nama, ikon) => {
+                const id = `acc_${Date.now()}`;
+                const updatedMembers = [...members, { id, nama, ikon }];
+                const updatedWallets = [
+                  ...wallets,
+                  { id: `saqu_${id}`, nama: 'Bank Saqu', pemilik: id, tipe: 'Bank' },
+                  { id: `bca_${id}`, nama: 'Bank BCA', pemilik: id, tipe: 'Bank' },
+                  { id: `tunai_${id}`, nama: 'Tunai', pemilik: id, tipe: 'Tunai' }
+                ];
+                saveState(STORAGE_KEYS.members, updatedMembers, setMembers);
+                saveState(STORAGE_KEYS.wallets, updatedWallets, setWallets);
+                addLog('ACCOUNT', `Menambah account baru: ${nama}`);
+                showToast(`Account ${nama} ditambahkan!`);
+              }}
+              onDeleteMember={(id) => {
+                if (id === activeRole) return;
+                const target = members.find((m) => m.id === id);
+                saveState(STORAGE_KEYS.members, members.filter((m) => m.id !== id), setMembers);
+                saveState(STORAGE_KEYS.wallets, wallets.filter((w) => w.pemilik !== id), setWallets);
+                addLog('ACCOUNT', `Menghapus account: ${target?.nama || id}`);
+                showToast('Account dihapus.');
+              }}
+              onResetPin={(roleId, newPin) => {
+                handleSavePin(roleId, newPin);
+                showToast('PIN berhasil direset!');
+              }}
+            />
+          )}
+
+          {pendingSwitchRole && (
+            <ModalVerifikasiPinSwitch
+              targetMember={members.find((m) => m.id === pendingSwitchRole)}
+              savedPin={accountPins[pendingSwitchRole] || ''}
+              onClose={() => setPendingSwitchRole(null)}
+              onSuccess={(newPinIfSet) => {
+                if (newPinIfSet) handleSavePin(pendingSwitchRole, newPinIfSet);
+                handleUnlock(pendingSwitchRole);
+                showToast(`Berpindah ke ${members.find((m) => m.id === pendingSwitchRole)?.nama}`);
+              }}
+            />
+          )}
+
+          {showRekeningKoran && (
+            <ModalRekeningKoran
+              transactions={filteredTx}
+              activeMemberName={activeMember?.nama || activeRole}
+              totalSaldo={walletBalances.totalDompet}
+              selectedMonth={selectedMonth}
+              onClose={() => setShowRekeningKoran(false)}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // MODAL: REKENING KORAN (PDF & EXCEL)
+    // ========================================================================
+    function ModalRekeningKoran({ transactions, activeMemberName, totalSaldo, selectedMonth, onClose }) {
+      const totalMasuk = useMemo(
+        () => transactions.filter((t) => t.tipe === 'pemasukan').reduce((s, t) => s + (Number(t.nominal) || 0), 0),
+        [transactions]
+      );
+      const totalKeluar = useMemo(
+        () => transactions.filter((t) => t.tipe === 'pengeluaran').reduce((s, t) => s + (Number(t.nominal) || 0), 0),
+        [transactions]
+      );
+
+      const handleDownloadPdf = () => {
+        window.print();
+      };
+
+      const handleDownloadExcel = () => {
+        const rows = [
+          ['Rekening Koran — DompetKita'],
+          [`Periode: ${selectedMonth || '-'}`, `Dicetak oleh: ${activeMemberName}`, `Tanggal: ${new Date().toLocaleDateString('id-ID')}`],
+          [],
+          ['Total Pemasukan', totalMasuk],
+          ['Total Pengeluaran', totalKeluar],
+          ['Saldo Akhir', totalSaldo],
+          [],
+          ['Tanggal', 'Tipe', 'Kelompok', 'Kategori / Keterangan', 'Dompet', 'Akun', 'Nominal']
+        ];
+
+        transactions.forEach((tx) => {
+          rows.push([
+            tx.tanggal || '',
+            tx.tipe || '',
+            tx.tipe === 'pengeluaran' ? (tx.subKategori || '') : '',
+            `${tx.kategoriNama || ''}${tx.catatan ? ` - ${tx.catatan}` : ''}`,
+            tx.dompetNama || '',
+            tx.dicatatOlehNama || '',
+            tx.tipe === 'pemasukan' ? Number(tx.nominal) || 0 : -(Number(tx.nominal) || 0)
+          ]);
+        });
+
+        const escapeCell = (val) => `"${String(val).replace(/"/g, '""')}"`;
+        const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCell).join(';')).join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `Rekening_Koran_DompetKita_${selectedMonth || 'semua'}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+          <div id="rekening-koran-print-area" className="w-full max-w-3xl bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <h2 className="text-xl font-black text-slate-900">Rekening Koran — DompetKita</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Periode: <strong>{selectedMonth}</strong> • Dicetak oleh: <strong>{activeMemberName}</strong> • {new Date().toLocaleDateString('id-ID')}
+                </p>
+              </div>
+              <div className="no-print flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadExcel}
+                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold"
+                >
+                  📊 Unduh Excel (.CSV)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  className="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold"
+                >
+                  ⬇️ Unduh PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <p className="text-[11px] font-bold uppercase text-emerald-700">Total Pemasukan</p>
+                <p className="text-lg font-black text-emerald-900 mt-0.5">{formatRupiah(totalMasuk)}</p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                <p className="text-[11px] font-bold uppercase text-rose-700">Total Pengeluaran</p>
+                <p className="text-lg font-black text-rose-900 mt-0.5">{formatRupiah(totalKeluar)}</p>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+                <p className="text-[11px] font-bold uppercase text-slate-600">Saldo Akhir</p>
+                <p className="text-lg font-black text-slate-900 mt-0.5">{formatRupiah(totalSaldo)}</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b-2 border-slate-200 text-slate-500 uppercase">
+                    <th className="py-2 pr-3">Tanggal</th>
+                    <th className="py-2 pr-3">Kategori / Keterangan</th>
+                    <th className="py-2 pr-3">Dompet</th>
+                    <th className="py-2 pr-3">Akun</th>
+                    <th className="py-2 text-right">Nominal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {transactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-slate-400">
+                        Belum ada data mutasi transaksi.
+                      </td>
+                    </tr>
+                  ) : (
+                    transactions.map((tx) => (
+                      <tr key={tx.id}>
+                        <td className="py-2.5 pr-3 whitespace-nowrap text-slate-600">{tx.tanggal}</td>
+                        <td className="py-2.5 pr-3">
+                          <span className="font-bold text-slate-900">{tx.kategoriNama}</span>
+                          {tx.tipe === 'pengeluaran' && tx.subKategori && (
+                            <span className="ml-1.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 uppercase">
+                              {tx.subKategori}
+                            </span>
+                          )}
+                          {tx.catatan && <span className="block text-[11px] text-slate-500">{tx.catatan}</span>}
+                        </td>
+                        <td className="py-2.5 pr-3 text-slate-600">{tx.dompetNama}</td>
+                        <td className="py-2.5 pr-3 text-slate-600">{tx.dicatatOlehNama}</td>
+                        <td className={`py-2.5 text-right font-extrabold whitespace-nowrap ${
+                          tx.tipe === 'pemasukan' ? 'text-emerald-700' : 'text-rose-600'
+                        }`}>
+                          {tx.tipe === 'pemasukan' ? '+' : '-'}{formatRupiah(tx.nominal)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // KOMPONEN ANALISIS GRAFIK (CHART.JS) + FILTER ACCOUNT & KATEGORI
+    // ========================================================================
+    function AnalisisChartView({ transactions, selectedMonth, members = [], activeRole, isPrimaryUser }) {
+      const [analysisAccount, setAnalysisAccount] = useState(isPrimaryUser ? 'Semua' : activeRole);
+      const pieRef = useRef(null);
+      const barRef = useRef(null);
+      const pieChartInstance = useRef(null);
+      const barChartInstance = useRef(null);
+
+      useEffect(() => {
+        if (!isPrimaryUser) {
+          setAnalysisAccount(activeRole);
+        }
+      }, [activeRole, isPrimaryUser]);
+
+      const scopedTransactions = useMemo(() => {
+        if (analysisAccount === 'Semua') return transactions;
+        return transactions.filter((t) => t.dicatatOlehPeran === analysisAccount);
+      }, [transactions, analysisAccount]);
+
+      const categoryStats = useMemo(() => {
+        const expTxs = scopedTransactions.filter(
+          (t) => t.tipe === 'pengeluaran' && t.tanggal && t.tanggal.startsWith(selectedMonth)
+        );
+        const grouped = {};
+        const detailMap = {};
+        expTxs.forEach((t) => {
+          const nom = Number(t.nominal) || 0;
+          const key = t.subKategori || 'KEBUTUHAN';
+          grouped[key] = (grouped[key] || 0) + nom;
+
+          const katName = (t.kategoriNama || 'Lainnya').split(' — ')[0];
+          if (!detailMap[katName]) {
+            detailMap[katName] = { nama: katName, total: 0, kelompok: key };
+          }
+          detailMap[katName].total += nom;
+        });
+
+        const byCategory = Object.values(detailMap).sort((a, b) => b.total - a.total);
+        return {
+          kebutuhan: grouped.KEBUTUHAN || 0,
+          keinginan: grouped.KEINGINAN || 0,
+          total: (grouped.KEBUTUHAN || 0) + (grouped.KEINGINAN || 0),
+          byCategory
+        };
+      }, [scopedTransactions, selectedMonth]);
+
+      const trendStats = useMemo(() => {
+        const [yStr, mStr] = selectedMonth.split('-');
+        const base = new Date(Number(yStr), Number(mStr) - 1, 1);
+        const labels = [];
+        const masuk = [];
+        const keluar = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          labels.push(d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' }));
+          const mTxs = scopedTransactions.filter((t) => t.tanggal && t.tanggal.startsWith(ym));
+          masuk.push(mTxs.filter((t) => t.tipe === 'pemasukan').reduce((s, t) => s + (Number(t.nominal) || 0), 0));
+          keluar.push(mTxs.filter((t) => t.tipe === 'pengeluaran').reduce((s, t) => s + (Number(t.nominal) || 0), 0));
+        }
+        return { labels, masuk, keluar };
+      }, [scopedTransactions, selectedMonth]);
+
+      useEffect(() => {
+        if (!window.Chart) return;
+        if (pieChartInstance.current) {
+          pieChartInstance.current.destroy();
+        }
+        if (pieRef.current && categoryStats.total > 0) {
+          pieChartInstance.current = new window.Chart(pieRef.current, {
+            type: 'doughnut',
+            data: {
+              labels: ['Kebutuhan', 'Keinginan'],
+              datasets: [{
+                data: [categoryStats.kebutuhan, categoryStats.keinginan],
+                backgroundColor: ['#4f46e5', '#f59e0b'],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { color: '#94939E', font: { weight: 'bold' } } }
+              }
+            }
+          });
+        }
+        return () => {
+          if (pieChartInstance.current) pieChartInstance.current.destroy();
+        };
+      }, [categoryStats]);
+
+      useEffect(() => {
+        if (!window.Chart) return;
+        if (barChartInstance.current) {
+          barChartInstance.current.destroy();
+        }
+        if (barRef.current) {
+          barChartInstance.current = new window.Chart(barRef.current, {
+            type: 'bar',
+            data: {
+              labels: trendStats.labels,
+              datasets: [
+                { label: 'Pemasukan', data: trendStats.masuk, backgroundColor: '#10b981', borderRadius: 6 },
+                { label: 'Pengeluaran', data: trendStats.keluar, backgroundColor: '#f43f5e', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { color: '#94939E', font: { weight: 'bold' } } }
+              },
+              scales: {
+                x: { ticks: { color: '#94939E' }, grid: { display: false } },
+                y: { ticks: { color: '#94939E' }, grid: { color: 'rgba(148,147,158,0.15)' } }
+              }
+            }
+          });
+        }
+        return () => {
+          if (barChartInstance.current) barChartInstance.current.destroy();
+        };
+      }, [trendStats]);
+
+      const activeLabel = analysisAccount === 'Semua'
+        ? 'Semua Account (Keseluruhan)'
+        : (members.find((m) => m.id === analysisAccount)?.nama || analysisAccount);
+
+      return (
+        <div className="space-y-6">
+          <div className="app-surface border rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-black text-base">Analisa Keuangan — {activeLabel}</h2>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Perbandingan pemasukan, pengeluaran & rincian kategori bulan {selectedMonth}
+              </p>
+            </div>
+            {isPrimaryUser ? (
+              <select
+                value={analysisAccount}
+                onChange={(e) => setAnalysisAccount(e.target.value)}
+                className="px-3.5 py-2 rounded-full border app-input text-xs font-extrabold outline-none"
+              >
+                <option value="Semua">🌐 Semua Account (Keseluruhan)</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>{m.ikon} {m.nama}</option>
+                ))}
+              </select>
+            ) : (
+              <span className="px-3 py-1.5 rounded-full app-pill text-xs font-bold">
+                {activeLabel}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="app-surface border rounded-3xl p-5 space-y-4">
+              <div>
+                <h3 className="font-black text-base">Porsi Kebutuhan vs Keinginan</h3>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{activeLabel} • {selectedMonth}</p>
+              </div>
+              {categoryStats.total === 0 ? (
+                <p className="text-xs text-center py-12" style={{ color: 'var(--text-muted)' }}>
+                  Belum ada pengeluaran bulan ini.
+                </p>
+              ) : (
+                <div className="h-64 relative">
+                  <canvas ref={pieRef} />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2 pt-2 text-xs">
+                <div className="p-3 rounded-2xl border app-input">
+                  <p style={{ color: 'var(--text-muted)' }}>Kebutuhan</p>
+                  <p className="font-black text-indigo-400 mt-0.5">{formatRupiah(categoryStats.kebutuhan)}</p>
+                </div>
+                <div className="p-3 rounded-2xl border app-input">
+                  <p style={{ color: 'var(--text-muted)' }}>Keinginan</p>
+                  <p className="font-black text-amber-400 mt-0.5">{formatRupiah(categoryStats.keinginan)}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="app-surface border rounded-3xl p-5 space-y-4">
+              <div>
+                <h3 className="font-black text-base">Tren 6 Bulan Terakhir</h3>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Perbandingan pemasukan & pengeluaran ({activeLabel})</p>
+              </div>
+              <div className="h-72 relative">
+                <canvas ref={barRef} />
+              </div>
+            </div>
+          </div>
+
+          <div className="app-surface border rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-black text-base">Analisa Pengeluaran per Kategori</h3>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {activeLabel} • Total: <strong>{formatRupiah(categoryStats.total)}</strong>
+                </p>
+              </div>
+            </div>
+            {categoryStats.byCategory.length === 0 ? (
+              <p className="text-xs text-center py-8" style={{ color: 'var(--text-muted)' }}>
+                Belum ada rincian pengeluaran per kategori bulan ini.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {categoryStats.byCategory.map((cat) => {
+                  const pct = categoryStats.total > 0 ? Math.round((cat.total / categoryStats.total) * 100) : 0;
+                  return (
+                    <div key={cat.nama} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-extrabold flex items-center gap-2">
+                          {cat.nama}
+                          <span className={`text-[9px] px-2 py-0.5 rounded-full uppercase ${
+                            cat.kelompok === 'KEBUTUHAN'
+                              ? 'bg-indigo-500/20 text-indigo-400'
+                              : 'bg-amber-500/20 text-amber-400'
+                          }`}>
+                            {cat.kelompok}
+                          </span>
+                        </span>
+                        <span className="font-black">{formatRupiah(cat.total)} ({pct}%)</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full overflow-hidden app-input">
+                        <div
+                          className={`h-full rounded-full ${cat.kelompok === 'KEBUTUHAN' ? 'bg-indigo-500' : 'bg-amber-500'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // MODAL: VERIFIKASI PIN SAAT BERPINDAH ACCOUNT
+    // ========================================================================
+    function ModalVerifikasiPinSwitch({ targetMember, savedPin, onClose, onSuccess }) {
+      const [pinInput, setPinInput] = useState('');
+      const [confirmPin, setConfirmPin] = useState('');
+      const [errorMsg, setErrorMsg] = useState('');
+      const isSettingNew = !savedPin;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const cleanPin = pinInput.replace(/\D/g, '');
+        if (cleanPin.length < 4 || cleanPin.length > 6) {
+          setErrorMsg('PIN harus 4 hingga 6 digit angka.');
+          return;
+        }
+        if (isSettingNew) {
+          if (cleanPin !== confirmPin.replace(/\D/g, '')) {
+            setErrorMsg('Konfirmasi PIN tidak sama.');
+            return;
+          }
+          onSuccess(cleanPin);
+        } else {
+          if (cleanPin !== String(savedPin)) {
+            setErrorMsg('PIN salah.');
+            return;
+          }
+          onSuccess(null);
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm app-surface border rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-base">Verifikasi PIN</h3>
+              <button onClick={onClose} className="text-lg opacity-60 hover:opacity-100">✕</button>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {isSettingNew
+                ? `Buat PIN baru untuk masuk ke ${targetMember?.ikon || ''} ${targetMember?.nama || ''}.`
+                : `Masukkan PIN untuk berpindah ke ${targetMember?.ikon || ''} ${targetMember?.nama || ''}.`}
+            </p>
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                autoFocus
+                placeholder={isSettingNew ? 'Buat PIN (4–6 angka)' : 'Masukkan PIN'}
+                value={pinInput}
+                onChange={(e) => { setPinInput(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+              />
+              {isSettingNew && (
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  placeholder="Konfirmasi PIN baru"
+                  value={confirmPin}
+                  onChange={(e) => { setConfirmPin(e.target.value.replace(/\D/g, '')); setErrorMsg(''); }}
+                  className="w-full px-4 py-3 rounded-2xl border app-input text-center text-sm font-extrabold tracking-[0.25em] outline-none"
+                />
+              )}
+              {errorMsg && <p className="text-xs font-bold text-rose-500 text-center">{errorMsg}</p>}
+              <div className="flex gap-2">
+                <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-full app-pill text-xs font-bold">Batal</button>
+                <button type="submit" className="flex-1 py-2.5 rounded-full app-accent-bg text-xs font-black">
+                  {isSettingNew ? 'Simpan & Masuk' : 'Buka Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
